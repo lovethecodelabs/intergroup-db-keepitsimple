@@ -1,7 +1,7 @@
 import "server-only";
 import { headers } from "next/headers";
 import nodemailer, { type Transporter } from "nodemailer";
-import { appUrl, BASE_PATH, ORG_NAME } from "./format";
+import { appUrl, appUrlIsLocal, BASE_PATH, ORG_NAME } from "./format";
 
 type Message = { to: string | string[]; subject: string; text: string; replyTo?: string };
 
@@ -46,16 +46,21 @@ export async function sendEmail(message: Message) {
 export { appUrl } from "./format";
 
 /**
- * A full URL for a link in an email. In development it uses the address the request came in on,
- * so links work on whatever port or host the dev server is using. Elsewhere it's always APP_URL:
- * trusting the request's Host header there would let someone get a sign-in link pointed at their site.
+ * A full link for an email. Normally APP_URL (https://ls-l.work/intergroup).
+ *
+ * When APP_URL is unset or still points at localhost, and in development, the link is built from the
+ * address the visitor actually used, as nginx passes it on (X-Forwarded-Host / -Proto), so emailed
+ * links never point at localhost:3100. Outside a request (a script) it's APP_URL regardless.
  */
 export async function emailLinkUrl(path: string) {
-  if (process.env.NODE_ENV === "development") {
+  if (process.env.NODE_ENV === "development" || appUrlIsLocal()) {
     try {
       const h = await headers();
       const host = h.get("x-forwarded-host") ?? h.get("host");
-      if (host) return `${h.get("x-forwarded-proto") ?? "http"}://${host}${BASE_PATH}${path}`;
+      if (host && !/^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(host)) {
+        const proto = h.get("x-forwarded-proto") ?? (process.env.NODE_ENV === "production" ? "https" : "http");
+        return `${proto}://${host}${BASE_PATH}${path}`;
+      }
     } catch {
       // Not in a request (a script, say): fall back to APP_URL.
     }

@@ -81,7 +81,29 @@ export function withBase(path: string) {
 
 /** A full URL in this app, from APP_URL, which includes any BASE_PATH (http://localhost:3000 when it isn't set). */
 export function appUrl(path = "") {
-  return `${(process.env.APP_URL ?? "http://localhost:3000").replace(/\/$/, "")}${path}`;
+  return `${appBase()}${path}`;
+}
+
+/**
+ * APP_URL without a trailing slash, with BASE_PATH added when APP_URL leaves it off
+ * (APP_URL=https://ls-l.work + BASE_PATH=/intergroup → https://ls-l.work/intergroup).
+ */
+export function appBase() {
+  const base = (process.env.NEXT_PUBLIC_BASE_PATH || process.env.BASE_PATH || "").trim().replace(/\/+$/, "");
+  let url = (process.env.APP_URL?.trim() || "http://localhost:3000").replace(/\/+$/, "");
+  if (base && !url.endsWith(base)) url += base;
+  return url;
+}
+
+/** Whether APP_URL is unset or points at this machine (fine in development, wrong in production). */
+export function appUrlIsLocal() {
+  const raw = process.env.APP_URL?.trim();
+  if (!raw) return true;
+  try {
+    return /^(localhost|127\.0\.0\.1|\[::1\]|0\.0\.0\.0)$/.test(new URL(raw).hostname);
+  } catch {
+    return true;
+  }
 }
 
 /** The public New / Updated Meeting Form, filled in with this meeting. */
