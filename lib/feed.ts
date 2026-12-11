@@ -5,6 +5,17 @@ import { cleanServiceNumber } from "./normalize";
 import { listRegions } from "./regions";
 import { putFeed } from "./storage";
 
+/**
+ * The group's district, from its linked District record, as TSML UI shows it next to the Group ID:
+ * "04" or "4" → "District 04"; "District 4" → "District 04"; "04 Harbor" → "District 04 Harbor".
+ */
+export function feedDistrict(record: Record<string, unknown> | null | undefined): string | undefined {
+  const raw = record?.["District"];
+  const text = (Array.isArray(raw) ? raw[0] : raw)?.toString().trim();
+  if (!text) return undefined;
+  const m = text.match(/^(?:district\s*)?(\d+)\b\s*(.*)$/i);
+  return m ? `District ${m[1].padStart(2, "0")}${m[2] ? ` ${m[2]}` : ""}` : text;
+}
 
 /** Builds the public Meeting Guide JSON feed. Never includes private contacts. */
 export function buildFeed() {
@@ -41,6 +52,8 @@ export function buildFeed() {
         // The GSO / Area service number, as a nine-digit string ("000043294"). Anything saved before
         // numbers were checked that isn't one is left out.
         group_id: cleanServiceNumber(group?.areaId) ?? undefined,
+        // From the group's District record (general service): TSML UI shows it under the Group ID.
+        district: group?.areaId ? feedDistrict(group.areaRecord) : undefined,
         group_notes: group?.notes,
         website: m.website,
         email: m.email,

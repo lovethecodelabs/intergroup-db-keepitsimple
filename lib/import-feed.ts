@@ -333,6 +333,8 @@ export function importFeed(
           if (online && !conferenceUrl && !conferencePhone && !types.includes("TC")) note("Online meetings with no link or phone", sourceId);
 
           if (existing) {
+            // Most hacoaa.org meetings have no group in the feed: keep one given here (groups:map, an editor).
+            if (values.groupId == null && existing.groupId != null) values.groupId = existing.groupId;
             const changes = diff(existing as unknown as Record<string, unknown>, values);
             const reopened = existing.archivedAt != null;
             if (!Object.keys(changes).length && !reopened) {

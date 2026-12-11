@@ -1,7 +1,20 @@
 "use client";
 
-import { useActionState } from "react";
-import { districtAction, importAction, type ImportState } from "./actions";
+import { startTransition, useActionState, type FormEvent } from "react";
+import { districtAction, groupMapAction, importAction, type ImportState } from "./actions";
+
+/**
+ * Submits without React's automatic form reset, so the chosen files stay chosen between Preview
+ * and Import/Apply. The clicked button's name and value (mode) go along, as in a normal submit.
+ */
+function keepForm(action: (form: FormData) => void) {
+  return (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const submitter = (event.nativeEvent as SubmitEvent).submitter as HTMLElement | null;
+    const data = new FormData(event.currentTarget, submitter);
+    startTransition(() => action(data));
+  };
+}
 
 function Result({ state }: { state: ImportState }) {
   if (state.error) return <p className="alert alert-error mt-4">{state.error}</p>;
@@ -12,7 +25,7 @@ function Result({ state }: { state: ImportState }) {
 export function MeetingImportForm({ sources }: { sources: { name: string; label: string; url: string | null }[] }) {
   const [state, action, pending] = useActionState(importAction, {});
   return (
-    <form action={action} className="space-y-3">
+    <form onSubmit={keepForm(action)} className="space-y-3">
       <div className="grid gap-3 sm:grid-cols-[12rem_1fr]">
         <div>
           <label className="label" htmlFor="source">Source</label>
@@ -47,12 +60,34 @@ export function MeetingImportForm({ sources }: { sources: { name: string; label:
 export function DistrictImportForm() {
   const [state, action, pending] = useActionState(districtAction, {});
   return (
-    <form action={action} className="space-y-3">
+    <form onSubmit={keepForm(action)} className="space-y-3">
       <div>
         <label className="label" htmlFor="district-file">District group list (.csv)</label>
         <input id="district-file" name="file" type="file" accept=".csv,text/csv" className="input" />
       </div>
       <button className="btn btn-primary" disabled={pending}>{pending ? "Importing…" : "Import district groups"}</button>
+      <Result state={state} />
+    </form>
+  );
+}
+
+export function GroupMapForm({ source }: { source: string }) {
+  const [state, action, pending] = useActionState(groupMapAction, {});
+  return (
+    <form onSubmit={keepForm(action)} className="space-y-3">
+      <input type="hidden" name="source" value={source} />
+      <div>
+        <label className="label" htmlFor="map-file">Mapping CSV: Group ID and WordPress ID (group or meeting)</label>
+        <input id="map-file" name="file" type="file" accept=".csv,text/csv" className="input" required />
+      </div>
+      <div>
+        <label className="label" htmlFor="map-feed">Feed copy (.json, optional: only if the feed address can&apos;t be read)</label>
+        <input id="map-feed" name="feed" type="file" accept=".json,application/json" className="input" />
+      </div>
+      <div className="flex gap-2">
+        <button className="btn" name="mode" value="preview" disabled={pending}>{pending ? "Working…" : "Preview"}</button>
+        <button className="btn btn-primary" name="mode" value="apply" disabled={pending}>Apply</button>
+      </div>
       <Result state={state} />
     </form>
   );

@@ -82,6 +82,63 @@ CSV and JSON columns are matched loosely: `Group ID` / `Service Number` / `GSO #
 `Name`, `City`, `District`, `Status`. Rows marked Inactive are skipped. Rows whose District isn't in
 `AREA_DISTRICTS` (default `04`) are skipped too, unless the file has no District column at all.
 
+## Service numbers for hacoaa.org groups (WordPress ID → GSO number)
+
+TSML's `group_id` is the group's WordPress post ID, so imported groups arrive without a GSO service
+number. Each keeps its WordPress ID as `hacoaa:<id>` (the Intergroup ID field). To fill in the numbers:
+
+```bash
+sudo -u lslwork npm run groups:export -- /var/lib/aa-intergroup/hacoaa-group-map.csv
+# fill in / check the Group ID column (in a spreadsheet, keep it as text so leading zeros stay)
+sudo -u lslwork npm run groups:map -- /var/lib/aa-intergroup/hacoaa-group-map.csv --dry-run
+sudo -u lslwork npm run groups:map -- /var/lib/aa-intergroup/hacoaa-group-map.csv
+```
+
+- **The export** lists every hacoaa group: `WordPress ID`, `Group Name`, `Group ID` (the service
+  number), `Match` and `Meetings`. A `Group ID` is filled in when the group already has one, or
+  suggested when exactly one District 04 record has the same name. Suggestions are name matches only,
+  so check them.
+- **The map** reads any CSV with a WordPress ID column (`WordPress ID`, `WP ID`, `Post ID`, `group_id` …)
+  and a service number column (`Group ID`, `Service Number`, `GSO #` …). A D04 export with a
+  WordPress ID column works as it is. Numbers are padded to nine digits. A number another group
+  already has is refused. A blank cell leaves the group as it is, unless you pass `--clear-blank`.
+  Each group with a number in the District list is linked to its record. Every change is logged in
+  History.
+- **Meeting IDs work too.** hacoaa.org's feed puts few meetings in a group, so a mapping file often
+  lists WordPress **meeting** IDs (TSML's `id`). For those, `groups:map` reads the feed (from
+  `HACOAA_FEED_URL`, or `--feed meetings.json`) to find each meeting. It then gives the number to the
+  meeting's group. If another group already has that number, the meeting joins that group, so several
+  meetings with one number share a group. If the meeting has no group, a new one is made, named after
+  its District record (or after the meeting when the number isn't in the District list). A meeting
+  already in a group with a different number is left alone and listed.
+- Re-importing hacoaa.org keeps these groups, even though its feed lists those meetings without one.
+- It's safe to run again. Rows that are already right are counted and skipped.
+
+## Group ID (GSO service number) on the public meeting list
+
+Each group's service number is published in the feed as `group_id` (nine digits, e.g. `"000555001"`).
+When the group is linked to a District record, that record's district is published too
+(`"district": "District 04"`). TSML UI shows both in the group section of each meeting page:
+**Group ID: 000555001**, then **District 04**. Meetings whose group has no number show neither.
+
+- **On this app's demo page** (`/intergroup/demo`), set `GROUP_ID_LINK_PATTERN` in `.env.local` to make
+  the Group ID a link (`%group_id%` is replaced), then rebuild.
+- **On any public site** (hacoaa.org, a WordPress page …), embed TSML UI pointed at this feed:
+
+```html
+<div id="tsml-ui" data-src="https://ls-l.work/intergroup/feed/meetings.json" data-timezone="America/Los_Angeles"></div>
+<script>
+  var tsml_react_config = {
+    // optional: make "Group ID" a link
+    // group_id_link_pattern: "https://example.org/group-lookup?group_id=%group_id%",
+  };
+</script>
+<script src="https://tsml-ui.code4recovery.org/app.js" async></script>
+```
+
+nginx sends the feed with `Access-Control-Allow-Origin: *`, so any site can load it. The Meeting
+Guide app reads the same feed.
+
 ## Checks and tests
 
 ```bash

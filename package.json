@@ -18,11 +18,14 @@
     "icons": "tsx scripts/make-icons.ts",
     "backup": "tsx --env-file-if-exists=.env.local scripts/backup.ts",
     "sync:district": "tsx --env-file-if-exists=.env.local scripts/sync-district.ts",
-    "login-link": "tsx --env-file-if-exists=.env.local scripts/login-link.ts"
+    "login-link": "tsx --env-file-if-exists=.env.local scripts/login-link.ts",
+    "groups:export": "tsx --env-file-if-exists=.env.local scripts/group-map.ts export",
+    "groups:map": "tsx --env-file-if-exists=.env.local scripts/group-map.ts map"
   },
   "dependencies": {
     "@code4recovery/spec": "^1.1.11",
     "csv-parse": "^7.0.3",
+    "csv-stringify": "^6.9.0",
     "geist": "^1.10.0",
     "leaflet": "^1.9.4",
     "next": "16.5.1",

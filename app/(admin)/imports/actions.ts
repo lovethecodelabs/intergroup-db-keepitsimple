@@ -6,6 +6,7 @@ import { SOURCES, fetchFeed, formatReport, importFeed, parseFeed } from "@/lib/i
 import { publishFeed } from "@/lib/feed";
 import { AREA_DISTRICTS, areaConfigured, readAreaCsv, storeAreaRecords, syncArea } from "@/lib/area";
 import { logChange } from "@/lib/history";
+import { applyGroupMap, formatGroupMapReport } from "@/lib/group-map";
 
 export type ImportState = { report?: string; error?: string; ok?: boolean };
 
@@ -57,6 +58,40 @@ export async function districtAction(_: ImportState, form: FormData): Promise<Im
     if (!result) return { error: "Upload a CSV, or set DISTRICT_CSV, DISTRICT_JSON_URL or Airtable keys." };
     revalidatePath("/groups");
     return { ok: true, report: `District ${AREA_DISTRICTS.join(", ")}: ${result.imported} groups imported; ${result.linked} of ours linked by service number.` };
+  } catch (error) {
+    return { error: error instanceof Error ? error.message : String(error) };
+  }
+}
+
+/**
+ * Previews or applies a Group ID mapping CSV (WordPress ID → GSO service number). WordPress meeting
+ * ids are looked up in the source's feed, read from its address (or an uploaded copy).
+ */
+export async function groupMapAction(_: ImportState, form: FormData): Promise<ImportState> {
+  const user = await requireAdmin();
+  const source = String(form.get("source") ?? "hacoaa").trim().toLowerCase() || "hacoaa";
+  const dryRun = form.get("mode") !== "apply";
+  const file = form.get("file");
+  const feedFile = form.get("feed");
+  if (!(file instanceof File) || file.size === 0) return { error: "Choose the mapping CSV (Group ID and WordPress ID columns)." };
+  if (file.size > MAX_UPLOAD) return { error: "That file is over 20 MB." };
+  try {
+    let feed;
+    if (feedFile instanceof File && feedFile.size > 0) feed = parseFeed(await feedFile.text());
+    else if (SOURCES[source]?.url) {
+      try {
+        feed = await fetchFeed(SOURCES[source].url!);
+      } catch {
+        feed = undefined; // group ids still match; the report says meeting ids need the feed
+      }
+    }
+    const report = applyGroupMap(await file.text(), { source, dryRun, userId: user.id, feed });
+    if (!dryRun) {
+      await publishFeed();
+      revalidatePath("/", "layout");
+    }
+    const note = feed ? "" : "\n\n(The feed couldn't be read, so only WordPress group ids could match. Upload a copy of the feed to match meeting ids.)";
+    return { ok: true, report: formatGroupMapReport(report) + note };
   } catch (error) {
     return { error: error instanceof Error ? error.message : String(error) };
   }
