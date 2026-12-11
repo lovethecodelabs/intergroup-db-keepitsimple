@@ -116,28 +116,29 @@ sudo -u lslwork npm run groups:map -- /var/lib/aa-intergroup/hacoaa-group-map.cs
 
 ## Group ID (GSO service number) on the public meeting list
 
-Each group's service number is published in the feed as `group_id` (nine digits, e.g. `"000555001"`).
-When the group is linked to a District record, that record's district is published too
-(`"district": "District 04"`). TSML UI shows both in the group section of each meeting page:
-**Group ID: 000555001**, then **District 04**. Meetings whose group has no number show neither.
+The [Meeting Guide spec](https://github.com/code4recovery/spec) has no field for a service number
+or district. So each group's number and district are added at the end of its `group_notes`, which
+the spec defines and TSML UI shows on each meeting page:
 
-- **On this app's demo page** (`/intergroup/demo`), set `GROUP_ID_LINK_PATTERN` in `.env.local` to make
-  the Group ID a link (`%group_id%` is replaced), then rebuild.
-- **On any public site** (hacoaa.org, a WordPress page …), embed TSML UI pointed at this feed:
+```
+<the group's own notes, if any>
+
+Group ID: 000555001
+District 04
+```
+
+The district comes from the group's linked District record, so it's only shown for numbers in the
+District list. Groups without a number publish just their own notes. The 12 Step Meeting List
+plugin imports `group_notes` with the group, so the lines appear there too.
+
+To show the list on any public site (hacoaa.org, a WordPress page …), embed TSML UI pointed at the feed:
 
 ```html
 <div id="tsml-ui" data-src="https://ls-l.work/intergroup/feed/meetings.json" data-timezone="America/Los_Angeles"></div>
-<script>
-  var tsml_react_config = {
-    // optional: make "Group ID" a link
-    // group_id_link_pattern: "https://example.org/group-lookup?group_id=%group_id%",
-  };
-</script>
 <script src="https://tsml-ui.code4recovery.org/app.js" async></script>
 ```
 
-nginx sends the feed with `Access-Control-Allow-Origin: *`, so any site can load it. The Meeting
-Guide app reads the same feed.
+nginx sends the feed with `Access-Control-Allow-Origin: *`, so any site can load it.
 
 ## Checks and tests
 

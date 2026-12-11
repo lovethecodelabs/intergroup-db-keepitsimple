@@ -56,6 +56,7 @@ export async function districtAction(_: ImportState, form: FormData): Promise<Im
           ? await syncArea()
           : null;
     if (!result) return { error: "Upload a CSV, or set DISTRICT_CSV, DISTRICT_JSON_URL or Airtable keys." };
+    await publishFeed(); // linked groups publish their district in group_notes
     revalidatePath("/groups");
     return { ok: true, report: `District ${AREA_DISTRICTS.join(", ")}: ${result.imported} groups imported; ${result.linked} of ours linked by service number.` };
   } catch (error) {

@@ -6,6 +6,7 @@
  */
 import fs from "node:fs";
 import { AREA_DISTRICTS, areaConfigured, readAreaCsv, storeAreaRecords, syncArea } from "../lib/area";
+import { publishFeed } from "../lib/feed";
 
 async function main() {
   const file = process.argv[2];
@@ -15,6 +16,9 @@ async function main() {
     process.exit(1);
   }
   console.log(`District ${AREA_DISTRICTS.join(", ")}: imported ${result.imported} groups; ${result.linked} of ours are linked by service number.`);
+  // Linked groups publish their district in group_notes: rewrite the public feed.
+  const feed = await publishFeed();
+  console.log(`Feed written with ${feed.count} meetings.`);
 }
 
 main().catch((e) => {

@@ -8,14 +8,6 @@ export const metadata: Metadata = { title: "Demo" };
  * The live feed (/meetings.json) in TSML UI, the meeting finder the public website uses, to see
  * changes the way visitors will. Meeting pages open at /demo#/<slug>.
  */
-/**
- * Optional link for the Group ID on each meeting page, e.g. an Area group lookup:
- * GROUP_ID_LINK_PATTERN=https://example.org/group-lookup?id=%group_id%  (read at build time)
- */
-const tsmlConfig = {
-  ...(process.env.GROUP_ID_LINK_PATTERN ? { group_id_link_pattern: process.env.GROUP_ID_LINK_PATTERN } : {}),
-};
-
 export default function DemoPage() {
   return (
     <main className="w-full">
@@ -26,7 +18,7 @@ export default function DemoPage() {
       {/* TSML UI reads its settings from this global, so it has to be set before app.js runs. */}
       <Script id="tsml-ui-config" strategy="afterInteractive">
         {`
-          var tsml_react_config = ${JSON.stringify(tsmlConfig).replace(/</g, "\\u003c")};
+          var tsml_react_config = {};
         `}
       </Script>
       <Script src="https://tsml-ui.code4recovery.org/app.js" strategy="afterInteractive" />

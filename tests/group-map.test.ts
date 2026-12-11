@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { db } from "@/lib/db";
 import { applyGroupMap, exportGroupMap, groupIdStats } from "@/lib/group-map";
 import { storeAreaRecords } from "@/lib/area";
-import { buildFeed, feedDistrict } from "@/lib/feed";
+import { buildFeed, feedDistrict, groupNotes } from "@/lib/feed";
 
 const early = db.insert("groups", { name: "Early Birds", intergroupId: "hacoaa:201" });
 const noon = db.insert("groups", { name: "Noon Hybrid Group", intergroupId: "hacoaa:202" });
@@ -88,9 +88,14 @@ describe("group map", () => {
     expect([again.joined.length, again.groupsCreated.length, again.unchanged]).toEqual([0, 0, 4]);
   });
 
-  it("publishes the Group ID and district in the feed", () => {
+  it("publishes the Group ID and district in group_notes, the spec's field", () => {
     const entry = buildFeed().find((e) => e.slug === "sunrise")!;
-    expect(entry).toMatchObject({ group: "Someone Else", group_id: "000222222", district: "District 04" });
+    expect(entry).toMatchObject({ group: "Someone Else", group_notes: "Group ID: 000222222\nDistrict 04" });
+    expect(entry).not.toHaveProperty("group_id");
+    expect(entry).not.toHaveProperty("district");
+    // Not in the District list: the number alone. Own notes first.
+    expect(groupNotes({ notes: "Meets in the back room.", areaId: "000333333", areaRecord: null })).toBe("Meets in the back room.\n\nGroup ID: 000333333");
+    expect(groupNotes({ notes: null, areaId: null, areaRecord: { District: "04" } })).toBeUndefined();
     expect([feedDistrict({ District: "4" }), feedDistrict({ District: "District 4" }), feedDistrict({ District: "04 Harbor" }), feedDistrict({})]).toEqual([
       "District 04",
       "District 04",

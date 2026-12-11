@@ -287,7 +287,7 @@ export function formatGroupMapReport(r: GroupMapReport) {
 
 export type GroupIdStats = {
   meetings: number;
-  /** Active meetings from the source whose group has a GSO service number (published as group_id). */
+  /** Active meetings from the source whose group has a GSO service number (published in group_notes). */
   withGroupId: number;
   groups: number;
   groupsWithId: number;

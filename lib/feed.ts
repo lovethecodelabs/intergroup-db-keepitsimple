@@ -6,7 +6,7 @@ import { listRegions } from "./regions";
 import { putFeed } from "./storage";
 
 /**
- * The group's district, from its linked District record, as TSML UI shows it next to the Group ID:
+ * The group's district, from its linked District record:
  * "04" or "4" → "District 04"; "District 4" → "District 04"; "04 Harbor" → "District 04 Harbor".
  */
 export function feedDistrict(record: Record<string, unknown> | null | undefined): string | undefined {
@@ -15,6 +15,20 @@ export function feedDistrict(record: Record<string, unknown> | null | undefined)
   if (!text) return undefined;
   const m = text.match(/^(?:district\s*)?(\d+)\b\s*(.*)$/i);
   return m ? `District ${m[1].padStart(2, "0")}${m[2] ? ` ${m[2]}` : ""}` : text;
+}
+
+/**
+ * A group's public notes, followed by its general service lines:
+ *   <notes>
+ *
+ *   Group ID: 000555001
+ *   District 04
+ * The Group ID is the nine-digit GSO service number; anything saved that isn't one is left out.
+ */
+export function groupNotes(group: Pick<Group, "notes" | "areaId" | "areaRecord">): string | undefined {
+  const id = cleanServiceNumber(group.areaId);
+  const service = [id ? `Group ID: ${id}` : null, id ? feedDistrict(group.areaRecord) : null].filter(Boolean).join("\n");
+  return [group.notes?.trim(), service].filter(Boolean).join("\n\n") || undefined;
 }
 
 /** Builds the public Meeting Guide JSON feed. Never includes private contacts. */
@@ -49,12 +63,10 @@ export function buildFeed() {
         longitude: location?.longitude ?? m.longitude,
         regions: regionPath.length ? regionPath : undefined,
         group: group?.name,
-        // The GSO / Area service number, as a nine-digit string ("000043294"). Anything saved before
-        // numbers were checked that isn't one is left out.
-        group_id: cleanServiceNumber(group?.areaId) ?? undefined,
-        // From the group's District record (general service): TSML UI shows it under the Group ID.
-        district: group?.areaId ? feedDistrict(group.areaRecord) : undefined,
-        group_notes: group?.notes,
+        // The spec (github.com/code4recovery/spec) has no group_id or district field, so the GSO
+        // service number and district go at the end of the group's notes, which TSML UI shows on
+        // every meeting of the group and the 12 Step Meeting List plugin imports with the group.
+        group_notes: group ? groupNotes(group) : undefined,
         website: m.website,
         email: m.email,
         venmo: m.venmo,

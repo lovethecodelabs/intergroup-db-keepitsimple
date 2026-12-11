@@ -191,6 +191,10 @@ export function startAreaSchedule() {
     try {
       const result = await syncArea();
       console.log(`District sync: imported ${result?.imported} groups, linked ${result?.linked}.`);
+      // Linked groups publish their district in group_notes. Imported here, not at the top, to keep
+      // lib/area free of the feed's Next.js imports when scripts load it.
+      const { schedulePublish } = await import("./feed");
+      schedulePublish();
     } catch (error) {
       console.error("District sync failed:", error);
     }

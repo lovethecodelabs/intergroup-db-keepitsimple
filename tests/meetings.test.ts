@@ -161,7 +161,7 @@ describe("saving meetings", () => {
     expect(update.diff).toEqual({ time: ["19:00", "20:00"] });
   });
 
-  it("publishes the group's service number as a zero-padded group_id", async () => {
+  it("publishes the group's service number, zero-padded, in group_notes (the spec has no group_id)", async () => {
     const feedEntry = async (name: string, areaId: string | null) => {
       const group = db.insert("groups", { name: `${name} Group`, areaId });
       const id = await saveMeeting(null, readMeetingForm(onlineForm({ name }), userId), userId);
@@ -169,11 +169,13 @@ describe("saving meetings", () => {
       const slug = db.find("meetings", id)!.slug;
       return buildFeed().find((m) => m.slug === slug)!;
     };
-    expect((await feedEntry("Numbered Meeting", "000043294")).group_id).toBe("000043294");
+    const numbered = await feedEntry("Numbered Meeting", "000043294");
+    expect(numbered.group_notes).toBe("Group ID: 000043294");
+    expect(numbered).not.toHaveProperty("group_id");
     // Saved before numbers were checked: padded, or left out when it isn't a number.
-    expect((await feedEntry("Short Number Meeting", "123")).group_id).toBe("000000123");
-    expect(await feedEntry("Bad Number Meeting", "TBD")).not.toHaveProperty("group_id");
-    expect(await feedEntry("No Number Meeting", null)).not.toHaveProperty("group_id");
+    expect((await feedEntry("Short Number Meeting", "123")).group_notes).toBe("Group ID: 000000123");
+    expect(await feedEntry("Bad Number Meeting", "TBD")).not.toHaveProperty("group_notes");
+    expect(await feedEntry("No Number Meeting", null)).not.toHaveProperty("group_notes");
   });
 
   it("drops archived meetings from the feed", async () => {

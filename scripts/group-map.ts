@@ -16,6 +16,7 @@
 import fs from "node:fs";
 import { applyGroupMap, exportGroupMap, formatGroupMapReport } from "../lib/group-map";
 import { SOURCES, fetchFeed, parseFeed, type FeedMeeting } from "../lib/import-feed";
+import { publishFeed } from "../lib/feed";
 
 const [command, ...args] = process.argv.slice(2);
 const option = (name: string) => {
@@ -54,7 +55,7 @@ if (command === "export") {
     process.exit(1);
   }
   loadFeed()
-    .then((feed) => {
+    .then(async (feed) => {
       const report = applyGroupMap(fs.readFileSync(file, "utf8"), {
         source,
         feed,
@@ -62,6 +63,11 @@ if (command === "export") {
         clearBlank: args.includes("--clear-blank"),
       });
       console.log(formatGroupMapReport(report));
+      if (!report.dryRun) {
+        // Group IDs are published in group_notes: rewrite the public feed now.
+        const result = await publishFeed();
+        console.log(`\nFeed written with ${result.count} meetings to ${result.written.join(", ")}.`);
+      }
     })
     .catch((error) => {
       console.error(error instanceof Error ? error.message : error);

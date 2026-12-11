@@ -48,7 +48,7 @@ export default async function ImportsPage() {
               <th>Source</th>
               <th>Feed</th>
               <th>Active meetings</th>
-              <th title="Meetings whose group has a GSO service number, published as group_id">With Group ID</th>
+              <th title="Meetings whose group has a GSO service number, published in the group notes">With Group ID</th>
               <th title="Groups these meetings are in that have a service number">Groups with ID</th>
               <th title="Groups whose number is in the District list">Linked to D04</th>
               <th>Last import</th>
@@ -79,8 +79,8 @@ export default async function ImportsPage() {
         footer={`${hacoaa.withGroupId} of ${hacoaa.meetings} meetings have a Group ID (${pct(hacoaa.withGroupId, hacoaa.meetings)}), in ${hacoaa.groupsWithId} ${hacoaa.groupsWithId === 1 ? "group" : "groups"}; ${hacoaa.linked} linked to a District record.`}
       >
         <p className="mb-3 text-sm text-stone-600">
-          Each group&apos;s GSO service number is published as <span className="font-mono">group_id</span>, and TSML UI shows it on
-          the meeting page as &quot;Group ID&quot;. Upload a CSV of Group ID and WordPress ID (a group&apos;s or a meeting&apos;s) to set
+          Each group&apos;s GSO service number is published at the end of its group notes (&quot;Group ID: 000123456&quot;, then
+          its district), which TSML UI shows on the meeting page. Upload a CSV of Group ID and WordPress ID (a group&apos;s or a meeting&apos;s) to set
           them. Meetings with the same number end up in one group, and a meeting without a group gets one, named after its
           District record.{" "}
           <a className="underline" href={withBase("/imports/group-map.csv?source=hacoaa")}>
