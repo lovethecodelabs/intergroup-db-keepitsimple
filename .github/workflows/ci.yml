@@ -1,0 +1,28 @@
+# Checks every pull request and push to main: lint, type-check, tests and a production build.
+# Deploying is done on the server (deploy/update.sh), not from here.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+        env:
+          # The build reads no real data; give it a scratch database.
+          DATABASE_PATH: ${{ runner.temp }}/build.db
+

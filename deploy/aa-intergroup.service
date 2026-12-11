@@ -1,0 +1,33 @@
+# systemd unit. Install:
+#   sudo cp deploy/aa-intergroup.service /etc/systemd/system/
+#   sudo systemctl daemon-reload && sudo systemctl enable --now aa-intergroup
+[Unit]
+Description=HACOAA meeting database (Next.js) at https://ls-l.work/intergroup
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=lslwork
+Group=lslwork
+WorkingDirectory=/home/lslwork/public_html/intergroup
+EnvironmentFile=/home/lslwork/public_html/intergroup/.env.local
+Environment=NODE_ENV=production
+# node:sqlite still prints an "experimental" warning on Node 22/24; it's harmless.
+Environment=NODE_NO_WARNINGS=1
+ExecStart=/usr/bin/npm run start
+Restart=on-failure
+# npm exits with 143 when systemd stops it (SIGTERM): a normal stop, not a failure.
+SuccessExitStatus=143
+RestartSec=5
+
+# Hardening. The code is under /home, so /home stays visible (read-only); the app writes only to
+# its data folder and its own .next cache.
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=read-only
+PrivateTmp=true
+ReadWritePaths=/var/lib/aa-intergroup /home/lslwork/public_html/intergroup/.next
+
+[Install]
+WantedBy=multi-user.target

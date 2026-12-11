@@ -1,0 +1,11 @@
+# Cron jobs, for the lslwork user:  sudo crontab -u lslwork deploy/crontab
+# (Or add these lines to lslwork's existing crontab with `crontab -e`: installing this file replaces it.)
+SHELL=/bin/bash
+PATH=/usr/local/bin:/usr/bin:/bin
+
+# Nightly database backup, keeping 30 (BACKUP_DIR / BACKUP_KEEP in the env file).
+17 2 * * * cd /home/lslwork/public_html/intergroup && npm run -s backup >> /var/lib/aa-intergroup/cron.log 2>&1
+
+# Optional: re-import hacoaa.org's feed every morning (safe to repeat; editors' changes are kept).
+# Leave this off once this app is where meetings are edited.
+# 43 5 * * * cd /home/lslwork/public_html/intergroup && npm run -s import -- hacoaa >> /var/lib/aa-intergroup/cron.log 2>&1
